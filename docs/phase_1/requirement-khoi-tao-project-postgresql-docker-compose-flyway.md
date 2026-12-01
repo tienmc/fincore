@@ -9,15 +9,15 @@ Chuẩn bị nền tảng chạy local cho FinCore để developer có thể kh�
 - Project backend Java 21, Spring Boot, Gradle Groovy, package gốc `com.fincore`.
 - PostgreSQL làm database quan hệ và source of truth của ứng dụng.
 - Docker Compose quản lý dịch vụ PostgreSQL dùng khi phát triển local.
-- Flyway quản lý các thay đổi schema theo migration có version.
-- Tài liệu hướng dẫn cấu hình và khởi chạy môi trường local.
+- Tích hợp Flyway để chạy khi ứng dụng khởi động và sẵn sàng quản lý các thay đổi schema bằng migration có version.
 
 ## 3. Ngoài phạm vi
 
 - Triển khai production, HA, backup/restore và giám sát database.
-- Thiết kế schema nghiệp vụ cho user, wallet, transaction hoặc payment.
+- Thiết kế schema nghiệp vụ và viết migration đầu tiên để tạo các bảng nghiệp vụ.
 - Docker hóa ứng dụng backend và thiết lập CI/CD.
 - Tạo dữ liệu mẫu nghiệp vụ.
+- Viết hướng dẫn chạy local đầy đủ.
 
 ## 4. Yêu cầu chức năng
 
@@ -43,22 +43,15 @@ Chuẩn bị nền tảng chạy local cho FinCore để developer có thể kh�
 - Dữ liệu PostgreSQL được lưu trong named volume để không mất khi container dừng hoặc được tạo lại.
 - Chỉ mở cổng PostgreSQL cần thiết cho local development.
 - Có health check để xác định khi PostgreSQL sẵn sàng nhận kết nối.
-- Có hướng dẫn khởi động, xem trạng thái và dừng dịch vụ.
 
-### REQ-04 — Flyway migrations
+### REQ-04 — Tích hợp Flyway
 
 - Flyway tự chạy khi ứng dụng khởi động và kết nối được database.
+- Migration đầu tiên được thêm cùng hạng mục có thay đổi schema thực tế, chẳng hạn tạo bảng nghiệp vụ đầu tiên.
 - Migration được đặt theo convention Flyway trong `src/main/resources/db/migration`.
 - Tên migration theo dạng `V<version>__<mo_ta>.sql`; version tăng dần và tên mô tả dùng dấu gạch dưới.
 - Migration đã áp dụng không được sửa lại; thay đổi schema mới phải được thêm bằng migration version mới.
-- Flyway quản lý schema ngay từ database mới tạo. Không dùng Hibernate tự tạo hoặc cập nhật schema ngoài migration (`ddl-auto` phải ở chế độ kiểm tra, như `validate`, hoặc tắt).
-- Migration nền tảng ban đầu có thể chỉ tạo schema rỗng; không tạo bảng nghiệp vụ trước khi có yêu cầu riêng.
-
-### REQ-05 — Hướng dẫn local
-
-- Tài liệu phải nêu điều kiện tiên quyết: JDK 21 và Docker có Docker Compose.
-- Tài liệu phải chỉ rõ cách tạo cấu hình môi trường local từ file mẫu, khởi động PostgreSQL, chạy ứng dụng, xác nhận trạng thái và dừng PostgreSQL.
-- Tài liệu phải giải thích volume có giữ dữ liệu giữa các lần chạy và cách xóa dữ liệu local khi chủ động cần reset.
+- Hibernate dùng `JPA_DDL_AUTO=none` để tắt quản lý schema hoặc `JPA_DDL_AUTO=validate` để chỉ kiểm tra schema. Flyway thực hiện các thay đổi schema.
 
 ## 5. Yêu cầu bảo mật và vận hành
 
@@ -73,16 +66,19 @@ Chuẩn bị nền tảng chạy local cho FinCore để developer có thể kh�
 2. Developer có thể cấu hình local theo file mẫu và khởi động PostgreSQL bằng Docker Compose.
 3. Health check chuyển sang trạng thái healthy khi database sẵn sàng.
 4. Ứng dụng kết nối được database bằng cấu hình môi trường và khởi động thành công.
-5. Khi database mới được tạo, Flyway chạy migration tự động và ghi nhận version đã áp dụng trong bảng lịch sử của Flyway.
-6. Khởi động lại ứng dụng không chạy lại hoặc làm thay đổi migration đã áp dụng.
-7. Nếu migration lỗi, ứng dụng không khởi động như thể schema hợp lệ; lỗi được thể hiện trong log khởi động.
-8. Dừng rồi khởi động lại PostgreSQL không làm mất dữ liệu trong named volume.
-9. Repository không chứa credential local thực tế.
-10. Hướng dẫn trong repository đủ để developer mới chạy ứng dụng và database local theo các bước đã nêu.
+5. Flyway kết nối được PostgreSQL mới và ứng dụng khởi động thành công với `0` migration có version.
+6. Hibernate khởi động với `ddl-auto=none` hoặc `ddl-auto=validate`.
+7. Dừng rồi khởi động lại PostgreSQL không làm mất dữ liệu trong named volume.
+8. Repository không chứa credential local thực tế.
 
 ## 7. Giả định và quyết định cần giữ nhất quán
 
 - Docker Compose cung cấp PostgreSQL; ứng dụng Spring Boot hiện được chạy trực tiếp qua Gradle wrapper.
 - Phiên bản image PostgreSQL được chọn và pin trong Compose khi triển khai yêu cầu này.
-- Migration schema nghiệp vụ sẽ được bổ sung ở các yêu cầu/module tiếp theo.
 - PostgreSQL là nguồn dữ liệu chuẩn; các hệ thống cache hoặc analytics trong roadmap không thay thế database này.
+
+## 8. Hạng mục bổ sung sau
+
+- Khi có migration đầu tiên, kiểm tra trên database mới rằng Flyway tự áp dụng migration và ghi version vào bảng lịch sử. Kiểm tra lần khởi động lại giữ nguyên lịch sử đã áp dụng và migration lỗi khiến ứng dụng dừng khởi động, có lỗi trong log.
+- Khi bài kiểm thử cần dữ liệu mẫu, tạo dữ liệu sau khi migration đã tạo schema. Giới hạn dữ liệu mẫu trong môi trường kiểm thử.
+- Bổ sung hướng dẫn chạy local sau, gồm JDK 21, Docker Compose, cách tạo `.env` từ file mẫu, khởi động PostgreSQL và ứng dụng, kiểm tra trạng thái, dừng dịch vụ và reset volume kèm cảnh báo mất dữ liệu.
