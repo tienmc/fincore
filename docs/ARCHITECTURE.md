@@ -25,10 +25,6 @@ fincore/
 │   │   │   │   ├── response/
 │   │   │   │   └── web/
 │   │   │   ├── auth/                   # Đăng ký, đăng nhập, xác thực
-│   │   │   │   ├── api/                # Controller và DTO HTTP
-│   │   │   │   ├── application/        # Use case / service
-│   │   │   │   ├── domain/             # Quy tắc nghiệp vụ, kiểu domain
-│   │   │   │   └── infrastructure/    # Adapter, cấu hình bảo mật/JWT
 │   │   │   ├── user/                   # Hồ sơ người dùng và tra cứu user
 │   │   │   ├── wallet/                 # Ví và số dư
 │   │   │   ├── transaction/            # Giao dịch và ledger
@@ -47,7 +43,31 @@ fincore/
 └── settings.gradle
 ```
 
-Các thư mục `api/application/domain/infrastructure` là ranh giới trách nhiệm bên trong module, không phải yêu cầu phải có đủ ở mọi module. Chỉ tạo package con khi đã có code thuộc trách nhiệm đó. Module đơn giản có thể bắt đầu với ít package hơn; không tạo folder rỗng để hoàn thiện sơ đồ.
+Package cấp đầu tiên theo module nghiệp vụ. Bên trong mỗi module, đặt class vào package theo vai trò để khi thêm một tính năng có thể tìm thấy API, xử lý nghiệp vụ và truy cập dữ liệu của tính năng đó trong cùng module. Ví dụ `com.fincore.wallet`:
+
+```text
+wallet/
+├── controller/
+│   └── WalletController.java
+├── service/
+│   └── WalletService.java
+├── repository/
+│   └── WalletRepository.java
+├── entity/
+│   └── Wallet.java
+├── dto/
+│   ├── request/
+│   └── response/
+├── mapper/
+│   └── WalletMapper.java
+├── enums/
+│   └── WalletStatus.java
+├── exception/
+│   └── InsufficientBalanceException.java
+└── event/
+```
+
+Các module như `auth`, `user` và `transaction` áp dụng cùng quy ước. Chỉ tạo package con khi có class thuộc vai trò đó.
 
 ## Vai trò các phần
 
@@ -55,23 +75,32 @@ Các thư mục `api/application/domain/infrastructure` là ranh giới trách n
 | --- | --- | --- |
 | `config` | Cấu hình Spring cấp ứng dụng: serialization JSON, OpenAPI, CORS, cấu hình client dùng chung và wiring bean khi cần | Quy tắc nghiệp vụ, controller, repository nghiệp vụ hoặc cấu hình riêng của một adapter nếu có thể đặt trong module đó |
 | `common` | Exception/response/web component thật sự dùng chung giữa nhiều module và không thuộc riêng nghiệp vụ nào | Mọi class chưa biết đặt đâu; entity, repository, DTO hoặc service nghiệp vụ; tiện ích chỉ có một nơi dùng |
-| `<module>/api` | REST controller, request/response DTO, validation đầu vào ở biên HTTP, ánh xạ lỗi và kết quả sang HTTP | Truy vấn database, gọi broker trực tiếp, entity JPA làm response hoặc xử lý nghiệp vụ nhiều bước |
-| `<module>/application` | Use case/service điều phối nghiệp vụ, ranh giới transaction, kiểm tra quyền ở mức use case khi phù hợp; interface phụ thuộc chỉ khi cần tách khỏi adapter | Chi tiết HTTP, SQL/JPA, annotation/listener Kafka/NATS hoặc lịch chạy; không tạo interface cho mọi class theo khuôn mẫu |
-| `<module>/domain` | Quy tắc và trạng thái nghiệp vụ, value object, domain event khi có ý nghĩa nghiệp vụ; entity domain nếu mô hình cần tách khỏi persistence | Controller/DTO HTTP, JPA entity/configuration, gọi framework hoặc dịch vụ ngoài |
-| `<module>/infrastructure/persistence` | JPA entity, Spring Data repository, mapper/adapter persistence và truy vấn đặc thù module | Điều phối use case, trả entity persistence trực tiếp ra API, truy cập bảng sở hữu bởi module khác tùy tiện |
-| `<module>/infrastructure/messaging` | Producer/consumer Kafka hoặc NATS của module; chuyển message thành lệnh/use case; cấu hình/adapter message đặc thù module; outbox relay nếu module sở hữu việc phát sự kiện | Quy tắc nghiệp vụ dài trong listener, coi message broker là nguồn dữ liệu chuẩn cho số dư, hoặc logic dùng chung không thuộc module này |
-| `<module>/infrastructure/scheduling` | `@Scheduled` job hoặc scheduler adapter; xác định lịch, khóa/chống chạy trùng ở mức vận hành và gọi application use case | Quy tắc nghiệp vụ trong job, xử lý trực tiếp dữ liệu thay use case, lịch chạy không có chủ sở hữu nghiệp vụ rõ ràng |
-| `<module>/infrastructure` (các adapter khác) | Tích hợp provider thanh toán, email, JWT, Redis hoặc hệ thống ngoài; triển khai interface được application/domain yêu cầu khi thực sự cần | Luồng điều phối nghiệp vụ cấp cao hoặc phụ thuộc chéo vào implementation nội bộ module khác |
+| `<module>/controller` | REST endpoint, validation theo DTO và ánh xạ kết quả hoặc lỗi riêng của module sang HTTP | Truy vấn database, gọi broker trực tiếp hoặc điều phối nghiệp vụ |
+| `<module>/service` | Điều phối use case, đặt ranh giới transaction và kiểm tra quyền theo nghiệp vụ | Chi tiết HTTP, câu truy vấn SQL, listener hoặc lịch chạy |
+| `<module>/repository` | Spring Data repository và truy vấn dữ liệu do module sở hữu | Điều phối use case hoặc truy cập bảng do module khác sở hữu |
+| `<module>/entity` | JPA entity, quan hệ và quy tắc gắn với trạng thái của chính entity | Response HTTP, gọi repository hoặc gọi dịch vụ ngoài |
+| `<module>/dto/request` | Dữ liệu nhận từ API và annotation validation đầu vào | Quy tắc cần tra cứu dữ liệu hoặc điều phối nghiệp vụ |
+| `<module>/dto/response` | Dữ liệu API trả về cho client | JPA entity hoặc chi tiết schema lưu trữ |
+| `<module>/mapper` | Chuyển đổi giữa DTO và entity hoặc kết quả của service | Truy vấn dữ liệu hoặc quyết định nghiệp vụ |
+| `<module>/enums` | Các tập giá trị cố định thuộc module, ví dụ `WalletStatus` | Trạng thái chỉ thuộc module khác |
+| `<module>/exception` | Exception nghiệp vụ riêng của module, ví dụ `InsufficientBalanceException` | Quyết định mã trạng thái HTTP |
+| `<module>/event` | Kiểu dữ liệu mô tả sự kiện nghiệp vụ của module | Chi tiết kết nối hoặc cấu hình Kafka/NATS |
+| `<module>/messaging` | Producer, consumer và outbox relay của module khi có tích hợp broker | Quy tắc nghiệp vụ trong listener |
+| `<module>/scheduling` | `@Scheduled` job, thiết lập lịch và cơ chế chống chạy trùng | Quy tắc nghiệp vụ hoặc cập nhật dữ liệu trực tiếp từ job |
+| `<module>/integration` | Adapter gọi cổng thanh toán, dịch vụ email, Redis hoặc hệ thống ngoài | Điều phối use case nghiệp vụ |
+| `auth/security` | Cấu hình Spring Security riêng cho xác thực, bộ lọc và xử lý JWT | Điều phối luồng đăng ký hoặc đăng nhập |
 | `resources/db/migration` | Migration SQL có version; mỗi thay đổi schema được bổ sung migration mới | Sửa migration đã áp dụng ở môi trường dùng chung hoặc đặt SQL migration trong package Java |
 | `src/test` | Unit test và integration test theo package/module; fixture riêng cho test | Bí mật, dữ liệu cá nhân thật hoặc phụ thuộc vào database cá nhân |
 
-Với Kafka/NATS, consumer nằm trong `infrastructure/messaging` của module nhận sự kiện; producer nằm trong module phát sự kiện. Listener chỉ chuyển tiếp và gọi use case trong `application`. Với luồng tiền, ghi outbox cùng transaction nghiệp vụ rồi relay publish để tránh mất đồng bộ giữa PostgreSQL và broker. Cấu hình kết nối broker dùng chung có thể đặt ở `config`; không gom toàn bộ consumer nghiệp vụ vào một package global `messaging`.
+Ví dụ với nghiệp vụ trừ số dư, `WalletService` mở transaction và tải ví qua `WalletRepository`. `Wallet` kiểm tra số dư trước khi cập nhật và ném `InsufficientBalanceException` nếu số dư không đủ. Khi có endpoint trả thông tin ví, `WalletMapper` chuyển kết quả sang DTO trong `wallet/dto/response`. Nếu nghiệp vụ cần phát sự kiện sau khi trừ số dư, kiểu sự kiện thuộc `wallet/event`.
 
-Cron job là adapter kích hoạt use case: đặt trong `infrastructure/scheduling` của module sở hữu công việc, ví dụ payment reconciliation trong `payment`. Job chỉ quản lý lịch và gọi application service; logic đối soát nằm trong use case. Nếu có lịch kỹ thuật dùng chung như outbox relay, đặt ở module sở hữu outbox hoặc package infrastructure tương ứng, không tạo một `jobs` toàn cục không có ownership.
+Với Kafka/NATS, đặt consumer trong `messaging` của module nhận sự kiện và producer trong `messaging` của module phát sự kiện. Listener chuyển đổi message và gọi `service`. Với luồng tiền, ghi outbox cùng transaction nghiệp vụ rồi để relay của module phát sự kiện lên broker. Đặt cấu hình kết nối broker dùng chung ở `config`.
+
+Cron job thuộc `scheduling` của module sở hữu công việc. Ví dụ, job đối soát nằm trong `payment/scheduling` và gọi use case đối soát trong `payment/service`. Nếu outbox relay chạy theo lịch, phần kích hoạt theo lịch nằm trong `scheduling` của module sở hữu outbox.
 
 Các module không truy cập trực tiếp repository/entity persistence nội bộ của nhau. Hãy gọi use case/API nội bộ được module sở hữu công khai hoặc trao đổi qua event nếu phù hợp với nghiệp vụ. Không tạo package `messaging`, `scheduling`, `payment` hoặc `analytics` trước khi có use case tương ứng.
 
-Trong ứng dụng Spring Boot quy mô hiện tại, việc dùng Spring Data repository từ application service là lựa chọn đơn giản và chấp nhận được. Không cần tạo interface/adapter cho mọi lớp chỉ để áp dụng một mẫu kiến trúc. Giữ controller mỏng; đặt transaction ở use case/service phù hợp; không trả JPA entity trực tiếp ra API.
+Service có thể gọi trực tiếp Spring Data repository của cùng module. Chỉ thêm interface hoặc adapter khi có nhu cầu tách một phụ thuộc cụ thể.
 
 ## Quy tắc module
 
