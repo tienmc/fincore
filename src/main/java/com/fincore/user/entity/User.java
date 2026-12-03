@@ -1,9 +1,10 @@
-package com.fincore.auth.entity;
+package com.fincore.user.entity;
 
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -24,6 +25,7 @@ public class User {
     private String email;
 
     @Column(name = "password_hash", nullable = false)
+    @ToString.Exclude
     private String passwordHash;
 
     @Column(name = "role", nullable = false, columnDefinition = "VARCHAR(255) DEFAULT 'USER'")

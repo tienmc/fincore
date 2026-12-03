@@ -1,10 +1,11 @@
-package com.fincore.auth.repository;
+package com.fincore.user.repository;
 
-import com.fincore.auth.entity.User;
+import com.fincore.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
-
+import java.util.Optional;
 import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
+    Optional<User> findByEmail(String email);
 }

@@ -1,8 +1,10 @@
 package com.fincore.auth.controller;
 
 import com.fincore.auth.dto.request.RegisterRequest;
-import com.fincore.auth.dto.response.UserResponse;
+import com.fincore.user.dto.response.UserResponse;
 import com.fincore.auth.service.AuthService;
+import com.fincore.auth.dto.request.LoginRequest;
+import com.fincore.auth.dto.response.LoginResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,5 +25,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }

@@ -1,4 +1,4 @@
-package com.fincore.auth.dto.response;
+package com.fincore.user.dto.response;
 
 import java.time.Instant;
 import java.util.UUID;

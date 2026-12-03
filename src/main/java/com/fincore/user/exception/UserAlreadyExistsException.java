@@ -1,4 +1,4 @@
-package com.fincore.auth.exception;
+package com.fincore.user.exception;
 
 public class UserAlreadyExistsException extends RuntimeException {
 

@@ -1,47 +1,42 @@
 package com.fincore.auth.service;
 
+import com.fincore.auth.dto.request.LoginRequest;
 import com.fincore.auth.dto.request.RegisterRequest;
-import com.fincore.auth.dto.response.UserResponse;
-import com.fincore.auth.entity.User;
-import com.fincore.auth.exception.UserAlreadyExistsException;
-import com.fincore.auth.mapper.UserMapper;
-import com.fincore.auth.repository.UserRepository;
+import com.fincore.auth.dto.response.LoginResponse;
+import com.fincore.auth.exception.InvalidCredentialsException;
+import com.fincore.auth.security.JwtService;
+import com.fincore.user.dto.response.UserResponse;
+import com.fincore.user.service.UserService;
+import com.fincore.user.service.UserService.LoginCredentials;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
     private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
+    private static final String DUMMY_PASSWORD_HASH = PASSWORD_ENCODER.encode("unused-login-password");
 
-    private final UserRepository userRepository;
-    private final UserMapper userMapper;
+    private final UserService userService;
+    private final JwtService jwtService;
 
-    @Transactional
     public UserResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.email())) {
-            throw new UserAlreadyExistsException("Email is already registered");
+        userService.ensureEmailAvailable(request.email());
+        String passwordHash = PASSWORD_ENCODER.encode(request.password());
+        return userService.createUser(request.email(), passwordHash);
+    }
+
+    public LoginResponse login(LoginRequest request) {
+        LoginCredentials credentials = userService.findLoginCredentials(request.email()).orElse(null);
+        String passwordHash = credentials == null ? DUMMY_PASSWORD_HASH : credentials.passwordHash();
+        boolean passwordMatches = PASSWORD_ENCODER.matches(request.password(), passwordHash);
+
+        if (credentials == null || !passwordMatches) {
+            throw new InvalidCredentialsException();
         }
 
-        User user = userMapper.toEntity(request);
-        user.setRole("USER");
-        user.setPasswordHash(PASSWORD_ENCODER.encode(request.password()));
-        try {
-            User savedUser = userRepository.saveAndFlush(user);
-            return userMapper.toResponse(savedUser);
-        } catch (DataIntegrityViolationException exception) {
-            for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
-                if (cause instanceof ConstraintViolationException violation
-                        && "users_email_unique".equals(violation.getConstraintName())) {
-                    throw new UserAlreadyExistsException("Email is already registered");
-                }
-            }
-            throw exception;
-        }
+        return jwtService.issueAccessToken(credentials.userId(), credentials.role());
     }
 }
