@@ -2,6 +2,7 @@ package com.fincore.user.service;
 
 import com.fincore.user.dto.response.UserResponse;
 import com.fincore.user.entity.User;
+import com.fincore.user.enums.Role;
 import com.fincore.user.exception.UserAlreadyExistsException;
 import com.fincore.user.mapper.UserMapper;
 import com.fincore.user.repository.UserRepository;
@@ -31,7 +32,7 @@ public class UserService {
     public UserResponse createUser(String email, String passwordHash) {
         User user = new User();
         user.setEmail(email);
-        user.setRole("USER");
+        user.setRole(Role.USER);
         user.setPasswordHash(passwordHash);
         try {
             return userMapper.toResponse(userRepository.saveAndFlush(user));
@@ -49,7 +50,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public Optional<LoginCredentials> findLoginCredentials(String email) {
         return userRepository.findByEmail(email)
-                .map(user -> new LoginCredentials(user.getId(), user.getRole(), user.getPasswordHash()));
+                .map(user -> new LoginCredentials(user.getId(), user.getRole().name(), user.getPasswordHash()));
     }
 
     @Transactional(readOnly = true)
