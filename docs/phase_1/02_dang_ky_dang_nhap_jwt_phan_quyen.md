@@ -1,5 +1,7 @@
 # Requirement: Đăng ký, đăng nhập, JWT và phân quyền
 
+[Giải pháp đã triển khai](../solutions/phase_1/02_dang_ky_dang_nhap_jwt_phan_quyen.md)
+
 ## 1. Mục tiêu
 
 Cung cấp đăng ký và đăng nhập bằng email/mật khẩu, xác thực request bằng JWT, và bảo vệ API theo vai trò `USER`/`ADMIN`.

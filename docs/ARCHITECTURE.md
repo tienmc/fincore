@@ -4,7 +4,7 @@ Tài liệu này mô tả cấu trúc mục tiêu cho FinCore và lộ trình m�
 
 ## Hiện trạng
 
-Project hiện mới có application entry point, cấu hình Spring, một test khởi động, Gradle, Docker Compose và tài liệu phase. Chưa có nghiệp vụ auth, user, wallet hoặc transaction. Vì vậy các package nghiệp vụ dưới đây là cấu trúc đích; chỉ tạo package khi bắt đầu triển khai module tương ứng.
+Project đã có nền tảng Spring Boot, PostgreSQL, Flyway và các module `auth`, `user` cho đăng ký, đăng nhập và phân quyền. Cấu trúc bên dưới bao gồm cả những module dự kiến. Tạo thêm package khi bắt đầu triển khai module tương ứng.
 
 ## Cấu trúc đích
 
@@ -13,7 +13,8 @@ fincore/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── CORE.md
-│   └── phase_1/
+│   ├── phase_1/                        # Yêu cầu Phase 1
+│   └── solutions/                      # Giải pháp đã triển khai, theo phase
 ├── gradle/
 ├── src/
 │   ├── main/

@@ -1,5 +1,7 @@
 # Requirement: Cấu hình môi trường, validation, exception handling, API response và logging
 
+[Giải pháp triển khai](../solutions/phase_1/03_cau_hinh_validation_exception_logging.md)
+
 ## Mục tiêu
 
 Chuẩn hóa cấu hình ứng dụng và cách API kiểm tra đầu vào, trả lỗi và ghi log.
