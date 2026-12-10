@@ -42,7 +42,7 @@ PostgreSQL là source of truth. Redis và ClickHouse không quyết định số
 -   [x] Khởi tạo project, PostgreSQL, Docker Compose, Flyway.
 -   [ ] Cấu hình môi trường, validation, exception handling, API response và logging.
 -   [ ] User registration, login, password hashing, JWT, phân quyền USER/ADMIN.
--   [ ] Health check với Actuator; OpenAPI/Swagger.
+-   [ ] Health check với Actuator.
 -   [ ] OTP/email và rate limit khi cần.
 
 ### Phase 2 --- Wallet & Transactions (MVP)
