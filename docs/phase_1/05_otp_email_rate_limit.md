@@ -1,5 +1,7 @@
 # Requirement: OTP/email và rate limit khi cần
 
+[Giải pháp triển khai](../solutions/phase_1/05_otp_email_rate_limit.md)
+
 ## Mục tiêu
 
 Bổ sung xác minh OTP qua email và giới hạn tần suất cho các luồng cần bảo vệ khi use case được xác định.

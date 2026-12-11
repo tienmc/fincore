@@ -36,6 +36,9 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "is_verified", nullable = false)
+    private boolean verified;
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {

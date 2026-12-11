@@ -9,3 +9,4 @@ Trong `solutions/`, mỗi tài liệu mô tả cách triển khai một yêu c�
 - [02 — Đăng ký, đăng nhập, JWT và phân quyền](phase_1/02_dang_ky_dang_nhap_jwt_phan_quyen.md)
 - [03 — Cấu hình môi trường, validation, exception handling, API response và logging](phase_1/03_cau_hinh_validation_exception_logging.md)
 - [04 — Health check với Actuator](phase_1/04_health_check_actuator_openapi.md)
+- [05 — OTP/email và rate limit khi cần](phase_1/05_otp_email_rate_limit.md)
