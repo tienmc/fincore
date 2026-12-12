@@ -9,12 +9,21 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.mail.autoconfigure.MailProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.util.StringUtils;
+
+import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "fincore.email-verification", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(EmailVerificationProperties.class)
+@EnableScheduling
 public class EmailVerificationConfiguration {
+
+    @Bean
+    Clock emailVerificationClock() {
+        return Clock.systemUTC();
+    }
 
     @Bean
     InitializingBean emailVerificationStartupValidation(

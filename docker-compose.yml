@@ -27,5 +27,25 @@ services:
     ports:
       - "8080:8080"
 
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    container_name: fincore-mailpit
+    profiles: [otp]
+    restart: unless-stopped
+    env_file:
+      - .env.mailpit/smtp.env
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      MP_SMTP_TLS_CERT: /smtp/smtp.crt
+      MP_SMTP_TLS_KEY: /smtp/smtp.key
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    volumes:
+      - ./.env.mailpit/smtp.crt:/smtp/smtp.crt:ro
+      - ./.env.mailpit/smtp.key:/smtp/smtp.key:ro
+      - ./.env.mailpit/data:/data
+
 volumes:
   postgres_data:

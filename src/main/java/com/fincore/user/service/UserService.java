@@ -50,7 +50,8 @@ public class UserService {
     @Transactional(readOnly = true)
     public Optional<LoginCredentials> findLoginCredentials(String email) {
         return userRepository.findByEmail(email)
-                .map(user -> new LoginCredentials(user.getId(), user.getRole().name(), user.getPasswordHash()));
+                .map(user -> new LoginCredentials(user.getId(), user.getRole().name(), user.getPasswordHash(),
+                        user.isVerified()));
     }
 
     @Transactional(readOnly = true)
@@ -58,7 +59,7 @@ public class UserService {
         return userRepository.findById(userId).map(userMapper::toResponse);
     }
 
-    public record LoginCredentials(UUID userId, String role, String passwordHash) {
+    public record LoginCredentials(UUID userId, String role, String passwordHash, boolean verified) {
         @Override
         public String toString() {
             return "LoginCredentials[userId=" + userId + ", role=" + role + "]";
